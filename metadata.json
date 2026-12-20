@@ -1,0 +1,6 @@
+{
+  "name": "Shaj Kotha – Order Sheets",
+  "description": "Cloud-synced COD order sheet ledger for Shaj Kotha (সাজকথা) with invoice tracking, automatic profit and delivery charge calculations, 1% COD charge summaries, CSV export, and landscape PDF downloads.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,90 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #12101a;
+  --panel: #1a1624;
+  --cell: #1e1929;
+  --head: #2a2240;
+  --line: #332b47;
+  --line-soft: #29223a;
+  --ink: #ece8f5;
+  --ink-dim: #c6bed9;
+  --mute: #958bab;
+  --acc: #a78bfa;
+  --acc-strong: #c4b5fd;
+  --grn: #4ade80;
+  --red: #f87171;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: "Plus Jakarta Sans", "Hind Siliguri", system-ui, -apple-system, sans-serif;
+    scroll-padding-top: env(safe-area-inset-top, 0px);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--ink);
+    letter-spacing: 0.005em;
+  }
+
+  input,
+  button,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+
+  input[type="date"] {
+    color-scheme: dark;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", "Hind Siliguri", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-scroll::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.sheet-scroll::-webkit-scrollbar-track {
+  background: var(--panel);
+}
+
+.sheet-scroll::-webkit-scrollbar-thumb {
+  background: #3d3356;
+  border-radius: 4px;
+}
+
+.sheet-scroll::-webkit-scrollbar-thumb:hover {
+  background: #524570;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

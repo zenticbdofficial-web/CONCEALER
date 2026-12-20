@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "Shaj Kotha – Order Sheets",
+  "short_name": "Shaj Kotha",
+  "description": "Free COD order sheet ledger for Shaj Kotha (সাজকথা) with automatic profit, delivery charge, 1% COD charge summaries, CSV/PDF export, and Google Drive backup.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#1d192a",
+  "background_color": "#1d192a",
+  "icons": [
+    {
+      "src": "/shaj-kotha-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/shaj-kotha-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/shaj-kotha-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

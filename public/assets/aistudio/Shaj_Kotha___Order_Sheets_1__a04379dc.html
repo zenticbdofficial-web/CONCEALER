@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shaj Kotha – Order Sheets</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%A6%3C/text%3E%3C/svg%3E">
+<meta name="claude:search" content="A dark order sheet for COD sales that copies a printed paper chart. Each project has its own chart with invoice, customer, COD, sell, cost, profit and delivery charge columns. A summary strip shows total COD, profit, D.C and a COD charge of 1% of total COD. Data is saved in the browser.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#12101a;--panel:#1a1624;--cell:#1e1929;--head:#2a2240;--line:#332b47;--ink:#ece8f5;--mute:#8b82a0;--acc:#a78bfa;--grn:#4ade80;--red:#f87171;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 "Space Grotesk","Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;padding:28px 14px}
+.app{max-width:780px;margin:0 auto}
+.eye{font-size:10px;letter-spacing:1.5px;color:var(--mute);text-transform:uppercase}
+h1{font-size:20px;margin:4px 0 16px}
+h1 span{color:var(--acc)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+button{font:inherit;cursor:pointer;border-radius:6px;padding:7px 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.tab.on{background:#ece8f5;color:#12101a;border-color:#ece8f5;font-weight:500}
+.pri{background:var(--acc);color:#12101a;border-color:var(--acc);font-weight:500}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:12px}
+.meta label{display:block;font-size:9.5px;letter-spacing:1px;color:var(--mute);text-transform:uppercase;margin-bottom:4px}
+.meta input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:7px 8px;color:var(--ink);font:inherit}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;min-width:1300px;width:100%}
+th{background:var(--head);font-size:10px;letter-spacing:.8px;text-transform:uppercase;text-align:left;padding:8px 6px;white-space:nowrap}
+td{border-top:1px solid var(--line);border-left:1px solid var(--line);padding:0;background:var(--cell)}
+td:first-child{border-left:0}
+td input{width:100%;background:transparent;border:0;color:var(--ink);font:inherit;padding:7px 6px;color-scheme:dark}
+td input[type=number]{text-align:right}
+td input:focus{background:var(--bg)}
+td.n{width:36px;text-align:right;padding:7px 8px;color:var(--mute)}
+td.c{padding:7px 8px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pos{color:var(--grn)}.neg{color:var(--red)}
+.act{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0}
+.act div{display:flex;gap:8px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--cell)}
+.sum>div{padding:10px 12px;border-left:1px solid var(--line)}
+.sum>div:first-child{border-left:0}
+.sum b{display:block;font-size:9.5px;letter-spacing:1px;color:var(--mute);text-transform:uppercase;font-weight:500;margin-bottom:5px}
+.sum span{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.sum .hl{background:#2a2240}.sum .hl span{color:var(--acc)}
+.sum small{display:block;color:var(--acc);font-size:11px;opacity:.8}
+.pn{background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--ink);font:inherit;padding:7px 9px}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="eye">Order sheets</div>
+<h1>Shaj Kotha <span>সাজকথা</span></h1>
+<div class="tabs" id="tabs"></div>
+<div class="panel" id="sheet"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+var S={projects:[],cur:null},pend=0;
+function load(){try{var d=localStorage.getItem("sk-chart");if(d)S=JSON.parse(d)}catch(e){}}
+function save(){try{localStorage.setItem("sk-chart",JSON.stringify(S))}catch(e){}}
+function uid(){return Math.random().toString(36).slice(2,9)}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function blank(){return{inv:"",date:today(),name:"",addr:"",cod:"",prod:"",sell:"",cost:"",dc:""}}
+function addRows(p,n){for(var i=0;i<n;i++)p.rows.push(blank())}
+function newProject(name){var p={id:uid(),name:name,boost:"",usd:"",start:today(),end:"",rows:[]};addRows(p,10);S.projects.push(p);S.cur=p.id;save();render()}
+function cur(){return S.projects.find(function(p){return p.id===S.cur})}
+function num(v){var n=parseFloat(v);return isNaN(n)?0:n}
+function fmt(n){return n.toLocaleString("en-IN",{maximumFractionDigits:2})}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}
+function tabs(){
+  var t=document.getElementById("tabs");t.innerHTML="";
+  S.projects.forEach(function(p){var b=document.createElement("button");b.className="tab"+(p.id===S.cur?" on":"");b.textContent=p.name||"(নামহীন)";b.onclick=function(){S.cur=p.id;save();render()};t.appendChild(b)});
+  var a=document.createElement("button");a.className="pri";a.textContent="+ New project";a.onclick=ask;t.appendChild(a);
+}
+function ask(){
+  var t=document.getElementById("tabs");if(document.getElementById("pn"))return;
+  var i=document.createElement("input");i.id="pn";i.className="pn";i.placeholder="Project নাম";
+  var b=document.createElement("button");b.className="pri";b.textContent="Add";
+  var go=function(){var v=i.value.trim();if(v)newProject(v)};
+  b.onclick=go;i.onkeydown=function(e){if(e.key==="Enter")go()};
+  t.appendChild(i);t.appendChild(b);i.focus();
+}
+function render(){
+  tabs();var p=cur(),sh=document.getElementById("sheet");
+  if(!p){sh.innerHTML='<p style="margin:6px;color:var(--mute)">কোনো project নেই। উপরে "+ New project" চাপুন।</p>';return}
+  var h='<div class="meta">';
+  [["name","Project","text"],["boost","Boost No","text"],["usd","USD","text"],["start","Start","date"],["end","End","date"]].forEach(function(f){h+='<div><label>'+f[1]+'</label><input data-m="'+f[0]+'" type="'+f[2]+'" value="'+esc(p[f[0]])+'"></div>'});
+  h+='</div><div class="wrap"><table><thead><tr>';
+  ["SR","INV","Date","Name","Address","COD","Product","Sell","Cost","Profit","D.C","Total COD","Total Profit","Total D.C"].forEach(function(c){h+='<th>'+c+'</th>'});
+  h+='</tr></thead><tbody id="tb"></tbody></table></div>';
+  h+='<div class="act"><div><button class="pri" id="a1">+ Add row</button><button id="a5">+ Add 5 rows</button><button id="pdf"'+(DL||typeof claude==="undefined"?'':' hidden')+'>Download PDF</button></div><button id="del">Delete this project</button></div>';
+  h+='<div class="sum"><div><b>Orders</b><span id="sO"></span></div><div><b>Total COD</b><span id="sC"></span></div><div><b>Total Sell</b><span id="sS"></span></div><div><b>Total Cost</b><span id="sK"></span></div><div class="hl"><b>Total Profit</b><span id="sP"></span></div><div><b>Total D.C</b><span id="sD"></span></div><div><b>COD C Charge</b><span id="sG"></span><small>1% of total COD</small></div><div class="hl"><b>Net Profit</b><span id="sN"></span><small>COD − D.C − COD Charge</small></div></div>';
+  sh.innerHTML=h;
+  var tb=document.getElementById("tb");
+  p.rows.forEach(function(r,i){tb.appendChild(rowEl(r,i))});
+  sh.querySelectorAll("[data-m]").forEach(function(el){el.oninput=function(){p[el.dataset.m]=el.value;save();if(el.dataset.m==="name")tabs()}});
+  function more(n){var s=p.rows.length;addRows(p,n);save();for(var i=s;i<p.rows.length;i++)tb.appendChild(rowEl(p.rows[i],i));calc()}
+  document.getElementById("a1").onclick=function(){more(1)};
+  document.getElementById("a5").onclick=function(){more(5)};
+  var d=document.getElementById("del");
+  d.onclick=function(){
+    if(pend){pend=0;S.projects=S.projects.filter(function(x){return x.id!==p.id});S.cur=S.projects.length?S.projects[0].id:null;save();render();return}
+    pend=1;d.textContent="আবার চাপুন, মুছে যাবে";setTimeout(function(){pend=0;var x=document.getElementById("del");if(x)x.textContent="Delete this project"},3000)};
+  document.getElementById("pdf").onclick=function(){makePdf(p)};
+  calc();
+}
+function rowEl(r,i){
+  var tr=document.createElement("tr"),h='<td class="n">'+(i+1)+'</td>';
+  function inp(k,t,w){return '<td><input data-k="'+k+'" type="'+t+'" value="'+esc(r[k])+'" style="min-width:'+w+'px"></td>'}
+  h+=inp("inv","text",60)+inp("date","date",120)+inp("name","text",90)+inp("addr","text",130)+inp("cod","number",70)+inp("prod","text",110)+inp("sell","number",70)+inp("cost","number",70);
+  h+='<td class="c" data-c="pf"></td>'+inp("dc","number",60)+'<td class="c" data-c="tc"></td><td class="c" data-c="tp"></td><td class="c" data-c="td"></td>';
+  tr.innerHTML=h;
+  tr.querySelectorAll("[data-k]").forEach(function(el){el.oninput=function(){r[el.dataset.k]=el.value;save();calc()}});
+  return tr;
+}
+function calc(){
+  var p=cur();if(!p)return;
+  var rows=document.getElementById("tb").children,tc=0,tp=0,td=0,ts=0,tk=0,n=0;
+  p.rows.forEach(function(r,i){
+    var has=r.inv||r.name||r.addr||r.cod||r.prod||r.sell||r.cost||r.dc;if(has)n++;
+    var pf=num(r.sell)-num(r.cost);tc+=num(r.cod);tp+=pf;td+=num(r.dc);ts+=num(r.sell);tk+=num(r.cost);
+    var tr=rows[i],pc=tr.querySelector('[data-c="pf"]'),hp=r.sell!==""||r.cost!=="";
+    pc.textContent=hp?fmt(pf):"";pc.className="c "+(pf>0?"pos":pf<0?"neg":"");
+    tr.querySelector('[data-c="tc"]').textContent=r.cod!==""?fmt(tc):"";
+    tr.querySelector('[data-c="tp"]').textContent=hp?fmt(tp):"";
+    tr.querySelector('[data-c="td"]').textContent=r.dc!==""?fmt(td):"";
+  });
+  var set=function(id,v){document.getElementById(id).textContent=v};
+  set("sO",n);set("sC",fmt(tc));set("sS",fmt(ts));set("sK",fmt(tk));set("sP",fmt(tp));set("sD",fmt(td));set("sG",fmt(tc*0.01));set("sN",fmt(tc-td-tc*0.01));
+}
+load();
+var DL=null;
+function dmy(d){return d&&/^\d{4}-\d\d-\d\d$/.test(d)?d.split("-").reverse().join("/"):(d||"")}
+async function makePdf(p){
+  var btn=document.getElementById("pdf"),old=btn.textContent,msg=null;
+  btn.disabled=true;btn.textContent="PDF তৈরি হচ্ছে…";
+  var host=document.createElement("div");
+  host.style.cssText="position:fixed;left:-10000px;top:0;width:1500px;background:#fff;color:#111;padding:28px;font:15px/1.4 'Space Grotesk','Hind Siliguri','Noto Sans Bengali',sans-serif";
+  var tc=0,tp=0,td=0,ts=0,tk=0,n=0,rows="",th="padding:7px 6px;background:#e9e2f5;color:#111;border:1px solid #bbb;text-align:left;font-size:12px",tdS="padding:6px;border:1px solid #ccc;font-size:13px;vertical-align:top;background:#fff;color:#111",R=tdS+";text-align:right";
+  p.rows.forEach(function(r,i){
+    if(!(r.inv||r.name||r.addr||r.cod||r.prod||r.sell||r.cost||r.dc))return;
+    n++;var pf=num(r.sell)-num(r.cost),hp=r.sell!==""||r.cost!=="";tc+=num(r.cod);tp+=pf;td+=num(r.dc);ts+=num(r.sell);tk+=num(r.cost);
+    var col=pf>0?"#15803d":pf<0?"#b91c1c":"#111";
+    rows+='<tr><td style="'+R+'">'+(i+1)+'</td><td style="'+tdS+'">'+esc(r.inv)+'</td><td style="'+tdS+'">'+dmy(r.date)+'</td><td style="'+tdS+'">'+esc(r.name)+'</td><td style="'+tdS+'">'+esc(r.addr)+'</td><td style="'+R+'">'+(r.cod!==""?fmt(num(r.cod)):"")+'</td><td style="'+tdS+'">'+esc(r.prod)+'</td><td style="'+R+'">'+(r.sell!==""?fmt(num(r.sell)):"")+'</td><td style="'+R+'">'+(r.cost!==""?fmt(num(r.cost)):"")+'</td><td style="'+R+';color:'+col+'">'+(hp?fmt(pf):"")+'</td><td style="'+R+'">'+(r.dc!==""?fmt(num(r.dc)):"")+'</td><td style="'+R+'">'+(r.cod!==""?fmt(tc):"")+'</td><td style="'+R+'">'+(hp?fmt(tp):"")+'</td><td style="'+R+'">'+(r.dc!==""?fmt(td):"")+'</td></tr>';
+  });
+  var bx=function(l,v,k){return '<div style="flex:1;border:'+(k?'2px solid #6b2fa0':'1px solid #bbb')+';padding:9px 12px;border-radius:4px;background:#f6f1fb"><div style="font-size:11px;color:#555">'+l+'</div><div style="font-size:20px;font-weight:700">'+v+'</div></div>'};
+  var meta=[["Boost No",p.boost],["USD",p.usd],["Start",dmy(p.start)],["End",dmy(p.end)]].map(function(m){return m[0]+": <b>"+esc(m[1]||"-")+"</b>"}).join("&nbsp;&nbsp;&nbsp;&nbsp;");
+  host.innerHTML='<div style="font-size:12px;color:#555">Shaj Kotha সাজকথা</div><div style="font-size:26px;font-weight:700;margin:2px 0 6px">'+esc(p.name||"Project")+'</div><div style="margin-bottom:14px">'+meta+'</div><table style="border-collapse:collapse;width:100%"><thead><tr>'+["SR","INV","Date","Name","Address","COD","Product","Sell","Cost","Profit","D.C","Total COD","Total Profit","Total D.C"].map(function(c){return '<th style="'+th+'">'+c+'</th>'}).join("")+'</tr></thead><tbody>'+rows+'</tbody></table><div style="display:flex;gap:10px;margin-top:16px">'+bx("Orders",n)+bx("Total COD",fmt(tc))+bx("Total Sell",fmt(ts))+bx("Total Cost",fmt(tk))+bx("Total Profit",fmt(tp))+bx("Total D.C",fmt(td))+bx("COD Charge (1% of Total COD)",fmt(tc*0.01),1)+bx("Net Profit (COD − D.C − COD Charge)",fmt(tc-td-tc*0.01),1)+'</div>';
+  try{
+    document.body.appendChild(host);
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    var cv=await html2canvas(host,{scale:2,backgroundColor:"#ffffff"});
+    var doc=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+    var W=281,H=194,mm=W/cv.width,sh=Math.floor(H/mm),y=0,first=true;
+    while(y<cv.height){
+      var h=Math.min(sh,cv.height-y),c=document.createElement("canvas");c.width=cv.width;c.height=h;
+      c.getContext("2d").drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+      if(!first)doc.addPage();
+      doc.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",8,8,W,h*mm);first=false;y+=h;
+    }
+    var name="Shaj-Kotha-"+(p.name||"project").replace(/[\\\/:*?"<>|]+/g,"-")+".pdf";
+    if(DL)await DL.save({filename:name,data:doc.output("arraybuffer")});else doc.save(name);
+  }catch(e){
+    if(!e||e.code!=="declined")msg="PDF হয়নি, আবার চেষ্টা করুন";
+  }finally{
+    host.remove();btn.disabled=false;btn.textContent=msg||old;
+    if(msg)setTimeout(function(){var b=document.getElementById("pdf");if(b)b.textContent="Download PDF"},3000);
+  }
+}
+try{claude.use("downloads").then(function(d){DL=d;var b=document.getElementById("pdf");if(b&&d)b.hidden=false}).catch(function(){})}catch(e){}
+if(!S.projects.length)newProject("1");else render();
+</script>
+</body>
+</html>

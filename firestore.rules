@@ -1,0 +1,215 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Reusable Hardened Primitives ----
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isUserPathOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isIsoDateOrEmpty(val) {
+      return val is string
+        && val.size() <= 10
+        && val.matches('^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isNumericStringOrEmpty(val) {
+      return val is string
+        && val.size() <= 20
+        && val.matches('^$|^-?[0-9]{1,12}(\\.[0-9]{1,2})?$');
+    }
+
+    // ---- Validation Blueprints (synced with firebase-blueprint.json) ----
+    function isValidOrderProject(data, userId) {
+      return data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.boost is string
+        && data.boost.size() <= 60
+        && data.usd is string
+        && data.usd.size() <= 40
+        && isIsoDateOrEmpty(data.start)
+        && isIsoDateOrEmpty(data.end)
+        && data.nextSr is int
+        && data.nextSr >= 1
+        && data.nextSr <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderProjectCreate(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'boost', 'usd', 'start', 'end', 'nextSr', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'boost', 'usd', 'start', 'end', 'nextSr', 'createdAt', 'updatedAt'
+        ])
+        && isValidOrderProject(data, userId)
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidOrderRow(data, userId, projectId) {
+      return data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.projectId is string
+        && data.projectId.size() >= 1
+        && data.projectId.size() <= 128
+        && data.projectId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.projectId == projectId
+        && data.sr is int
+        && data.sr >= 1
+        && data.sr <= 1000000
+        && data.inv is string
+        && data.inv.size() <= 60
+        && isIsoDateOrEmpty(data.date)
+        && data.name is string
+        && data.name.size() <= 120
+        && data.addr is string
+        && data.addr.size() <= 300
+        && isNumericStringOrEmpty(data.cod)
+        && data.prod is string
+        && data.prod.size() <= 200
+        && isNumericStringOrEmpty(data.sell)
+        && isNumericStringOrEmpty(data.cost)
+        && isNumericStringOrEmpty(data.dc)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderRowCreate(data, userId, projectId) {
+      return data.keys().hasAll([
+          'ownerId', 'projectId', 'sr', 'inv', 'date', 'name', 'addr',
+          'cod', 'prod', 'sell', 'cost', 'dc', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'projectId', 'sr', 'inv', 'date', 'name', 'addr',
+          'cod', 'prod', 'sell', 'cost', 'dc', 'createdAt', 'updatedAt'
+        ])
+        && isValidOrderRow(data, userId, projectId)
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function ownsParentProject(userId, projectId) {
+      let parentPath = /databases/$(database)/documents/users/$(userId)/projects/$(projectId);
+      return exists(parentPath) && get(parentPath).data.ownerId == request.auth.uid;
+    }
+
+    // ---- Order Projects Collection ----
+    match /users/{userId}/projects/{projectId} {
+      allow get: if isUserPathOwner(userId)
+        && isValidId(userId)
+        && isValidId(projectId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isUserPathOwner(userId)
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isUserPathOwner(userId)
+        && isValidId(userId)
+        && isValidId(projectId)
+        && isValidOrderProjectCreate(incoming(), userId);
+
+      allow update: if isUserPathOwner(userId)
+        && isValidId(userId)
+        && isValidId(projectId)
+        && isValidOrderProject(incoming(), userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'boost', 'usd', 'start', 'end', 'nextSr', 'updatedAt'
+        ]);
+
+      allow delete: if isUserPathOwner(userId)
+        && isValidId(userId)
+        && isValidId(projectId)
+        && existing().ownerId == request.auth.uid;
+
+      // ---- Order Rows Subcollection ----
+      match /orders/{orderId} {
+        allow get: if isUserPathOwner(userId)
+          && isValidId(userId)
+          && isValidId(projectId)
+          && isValidId(orderId)
+          && existing().ownerId == request.auth.uid
+          && existing().projectId == projectId;
+
+        allow list: if isUserPathOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && existing().projectId == projectId;
+
+        allow create: if isUserPathOwner(userId)
+          && isValidId(userId)
+          && isValidId(projectId)
+          && isValidId(orderId)
+          && isValidOrderRowCreate(incoming(), userId, projectId)
+          && ownsParentProject(userId, projectId);
+
+        allow update: if isUserPathOwner(userId)
+          && isValidId(userId)
+          && isValidId(projectId)
+          && isValidId(orderId)
+          && isValidOrderRow(incoming(), userId, projectId)
+          && existing().ownerId == request.auth.uid
+          && existing().projectId == projectId
+          && incoming().ownerId == existing().ownerId
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'sr', 'inv', 'date', 'name', 'addr', 'cod', 'prod', 'sell', 'cost', 'dc', 'updatedAt'
+          ])
+          && ownsParentProject(userId, projectId);
+
+        allow delete: if isUserPathOwner(userId)
+          && isValidId(userId)
+          && isValidId(projectId)
+          && isValidId(orderId)
+          && existing().ownerId == request.auth.uid
+          && existing().projectId == projectId
+          && ownsParentProject(userId, projectId);
+      }
+    }
+  }
+}
