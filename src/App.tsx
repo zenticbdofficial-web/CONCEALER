@@ -366,18 +366,18 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#12101a] text-[#ece8f5] flex flex-col">
       {/* Top 3-zone header bar */}
-      <header className="h-14 sticky top-0 z-30 bg-[#12101a]/95 backdrop-blur border-b border-[#332b47] px-4 lg:px-6 flex items-center justify-between gap-6">
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="h-14 sticky top-0 z-30 bg-[#12101a]/95 backdrop-blur border-b border-[#332b47] px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2 sm:gap-6">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open projects menu"
-            className="lg:hidden p-2 -ml-2 rounded-md text-[#958bab] hover:text-[#ece8f5] hover:bg-[#1a1624] transition-colors shrink-0 cursor-pointer"
+            className="lg:hidden p-2 -ml-1 rounded-md text-[#958bab] hover:text-[#ece8f5] hover:bg-[#1a1624] transition-colors shrink-0 cursor-pointer"
           >
             <Menu className="w-5 h-5" />
           </button>
-          <span className="inline-flex items-center gap-2.5 text-base font-bold tracking-tight whitespace-nowrap shrink-0">
-            <span className="w-7 h-7 rounded-md bg-[#ece8f5] flex items-center justify-center p-0.5 shrink-0">
+          <span className="inline-flex items-center gap-2 text-sm sm:text-base font-bold tracking-tight whitespace-nowrap shrink-0">
+            <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-md bg-[#ece8f5] flex items-center justify-center p-0.5 shrink-0">
               <img
                 src="/assets/aistudio/9338602_2af4ccc8.png"
                 alt="Shaj Kotha"
@@ -418,7 +418,7 @@ export default function App() {
           </button>
         </nav>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
             type="button"
             onClick={handleHeaderExportPdf}
@@ -426,10 +426,16 @@ export default function App() {
               exportingPdfId !== null ||
               (viewMode === 'sheet' ? !activeProject : overviewItems.length === 0)
             }
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md bg-[#a78bfa] text-[#12101a] text-xs font-semibold hover:bg-[#c4b5fd] disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 rounded-md bg-[#a78bfa] text-[#12101a] text-xs font-semibold hover:bg-[#c4b5fd] disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <FileDown className="w-3.5 h-3.5" />
-            {exportingPdfId !== null ? 'Exporting PDF…' : 'Export PDF'}
+            <FileDown className="w-3.5 h-3.5 shrink-0" />
+            {exportingPdfId !== null ? (
+              'Exporting…'
+            ) : (
+              <>
+                <span className="hidden sm:inline">Export </span>PDF
+              </>
+            )}
           </button>
         </div>
       </header>

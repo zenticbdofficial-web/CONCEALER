@@ -134,13 +134,27 @@ export function DriveBackupModal({
       setUser(result.user);
       setToken(result.accessToken);
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code ?? '')
+          : '';
       const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes('popup-closed-by-user')) {
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+
+      if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+        setErrorMsg(
+          `This domain (${host}) is not added to Firebase Authorized domains yet. Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains, then try again.`
+        );
+      } else if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
         setErrorMsg('Sign-in was cancelled before finishing.');
-      } else if (msg.includes('popup-blocked')) {
+      } else if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
         setErrorMsg('Popup blocked by browser. Please allow popups and try again.');
+      } else if (code === 'auth/network-request-failed' || msg.includes('network-request-failed')) {
+        setErrorMsg('Network error while connecting to Google. Check your internet and try again.');
       } else {
-        setErrorMsg('Could not connect to Google Drive. Please try again.');
+        setErrorMsg(
+          `Could not connect to Google Drive${code ? ` (${code})` : ''}. Please try again.`
+        );
       }
     } finally {
       setSigningIn(false);
